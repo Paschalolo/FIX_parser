@@ -61,29 +61,8 @@ SECTION .text
  ;         std::uint8_t m_msg_type ;                                                                                              
  ;         std::uint8_t m_parse_status ;                                                                                          
  ; };
-parse_impl_single : 
-; starting base model implentation
-	mov rbp , rsp 
-	sub rsp , 16 
-	mov rcx , r11 ; moving rcx to r11 
-	; IMplement to check for start of 8=FIX...
-	; Note assuming the offset has been determinged here of 8= FIX 
-	mov qword [rsp] , 0x0101010101010101 ; Get mask ready
 
-	vpbroadcastq ymm0 , qword[rsp]; mov mask to ymm0 
-
-	mov r10 , qword[rdi+12] ; moving the size to r10
-
-	vmovdqa ymm1 , [rdi] ; move first 32 bytes
-
-	vmovdqa ymm3 , [rdi + 32 ] ; move second batch of the cache line reminaing 32 bytes 
-
-	vpcmpeqb ymm2 , ymm1 , ymm0 ; compare bytes to find start of header (0x01)
-
-	vpmovmskb r9 , ymm2 ; mov mask position to r9 
-
-	lzcnt rcx , r9 ; count the number of leaidng zero bits of the mask 0x01
-
+; ========================= formula for cnovertin to whole numebrs ;
 /* keep 
 
 	add rcx , 1 ; add 1 to the shift 
@@ -132,155 +111,18 @@ parse_impl_single :
 	; friction point 
 
 	*/
+
+; Function to parse single line max is 256 bytes 
+parse_single_line : 
+	
+
 one_line:
-	; say registers containing the 54  , 40 , 35 
-	; 54 = 0x35 , 0x34   40 = 0x34 ,  0x30   35 = 0x33  , 0x35  , = = 0x3D
-	; NOte herre ymm0 - ymm5 is used 
-	; note ymm0 contains buffer string 
-	; ymm12 - ymm15 for hodlign results  
-	mov qword[rsp] , 0x3533303434353D30
-
-	; extracting for 54 
-	vpbroadcastb ymm5  , byte[rsp + 2 ] ; hold mask  0x35 
-	vpbroadcastb ymm6 , byte[rsp + 3 ]; Hold mask  0x34
-	vpbroadcastb ymm7 , byte[rsp + 1] ; Holds mask 0x3D
-
-	vpcmpeqb ymm12 , ymm1 , ymm5  
-	vpcmpeqb ymm13 , ymm1 , ymm6 
-	vpcmpeqb ymm14 , ymm1 , ymm7 
-	
-	; Here we shift the mask to find which masks together
-	 ; move ymm12 by 2 bytes
-	vpsrldq ymm12 , ymm12 , 2 ; shift those bytes by 2 to be inline with = to check 
-	vpsrldq ymm13 , ymm13 , 1  ; shift the masked values by 1 to be in line with = to check 
-	
-	vpand ymm12 , ymm12 , ymm13 ; mask the two values 
-	vpand ymm15 , ymm14 , ymm12 ; mask with = 
-	; might do stuff with the positioning i.e move position to a gpr register
-
-
-	; extracting for 40 
-	
-	vpbroadcastb ymm5  , byte[rsp + 4 ] ; hold mask  0x34 
-	vpbroadcastb ymm6 , byte[rsp + 5 ]; Hold mask  0x30
-	vpbroadcastb ymm7 , byte[rsp + 1] ; Holds mask 0x3D
-
-	vpcmpeqb ymm12 , ymm1 , ymm5  
-	vpcmpeqb ymm13 , ymm1 , ymm6 
-
-	vpsrldq ymm12 , ymm12 , 2 ; shift those bytes by 2 to be inline with = to check 
-	vpsrldq ymm13 , ymm13 , 1  ; shift the masked values by 1 to be in line with = to check 
-	
-	vpand ymm12 , ymm12 , ymm13 ; mask the two values 
-	vpand ymm14 , ymm14 , ymm12 ; mask with =
-	vpor ymm15 , ymm15 , ymm14 ; or the masks together 
-	; extracting for 35 
-	vpbroadcastb ymm5  , byte[rsp + 6 ] ; hold mask  0x33
-	vpbroadcastb ymm6 , byte[rsp + 7]; Hold mask  0x35
-	
-	vpcmpeqb ymm12 , ymm1 , ymm5  
-	vpcmpeqb ymm13 , ymm1 , ymm6 
-
-	vpsrldq ymm12 , ymm12 , 2 ; shift those bytes by 2 to be inline with = to check 
-	vpsrldq ymm13 , ymm13 , 1  ; shift the masked values by 1 to be in line with = to check 
-
-	vpand ymm12 , ymm12 , ymm13 ; mask the two values 
-	vpand ymm14 , ymm14 , ymm12 ; mask with =
-	vpor ymm15 , ymm15 , ymm14 ; or the masks together
-
-	; Now extarct the values of single byte number
-	vpbroadcastb ymm5  , byte[rsp ] ; hold mask  0x30
-	vpsubb ymm12 , ymm1 , ymm5
-	vpand ymm12 , ymm15  , ymm12 ; Answer is in the ymm12 
-
-	; extract the position for 49 56 and = this are the string extarction 
-	; free register ymmm10 - ymm15 
-	mov qword[rsp] , 0x0000003D36353934 ; move mask to it
-	
-	vpbroadcastb ymm5 , byte[rsp] ; move masj 0x34 
-	vpbroadcastb ymm6 , byte[rsp+ 1] ; move masj 0x39 
-	
-	vpcmpeqb ymm12 ,  ymm1 , ymm5
-	vpcmpeqb ymm13 , ymm1 , ymm6
-
-	vpsrldq ymm12 , ymm12 , 2 ; shift mask 34 by 2 
-	vpsrldq ymm13 , ymm13 ,  ; shift mask 39 by 1
-	
-	vpand ymm13 , ymm13 , ymm12 
-	vpand ymm15 , ymm14 , ymm13 ; mask with = ymm14 contains position with it
-
-; extracting 56 
-	vpbroadcastb ymm5 , byte[rsp + 2 ] ; move masj 0x35 
-	vpbroadcastb ymm6 , byte[rsp + 3 ] ; move masj 0x36
-
-	vpcmpeqb ymm12 ,  ymm1 , ymm5
-	vpcmpeqb ymm13 , ymm1 , ymm6
-
-	vpsrldq ymm12 , ymm12 , 2 ; shift mask 35 by 2 
-	vpsrldq ymm13 , ymm13 , 1 ; shift mask 36 by 1
-
-	vpand ymm13 , ymm13 , ymm12 
-	vpand ymm13 , ymm13 , ymm14 ; ymm14 contains the = mask
-	vpor ymm15 , ymm13 , ymm15
-
-	vpsrldq ymm15 , ymm15 , 1 ; shift to the actua;l strat position of the strings it contains the offset of the written string to start  o fthe string charcters
-	
-	; extract numbers larger numbers
-	 ; ymm5 contains a mask of 0x35 and ymm14 contains mask of = 
-	vpcmpeqb ymm12 , ymm1 ,  ymm5 ; mask all fives 
-	vpsrldq ymm13 , ymm12 , 2 ; shift by 1 
-	vpsrldq ymm12 , ymm12 , 1 ; shift by 1 
-
-	vpand ymm13 , ymm12 , ymm13
-	vpand ymm13 , ymm13 , ymm14 ; mask with =
-	vpsrldq ymm13 , ymm13 , 1 ; contains position of stock
-
-
-	; 44 princing extract it and do it in xmm regitser before writing back
-	; This is for pricing
-	
-	mov qword[rsp] , 0x343D  ; move mask to it 
-	vpbroadcastb ymm5 , byte[rsp +  1 ] ; broadcast mask 0x34 
-	vpbroadcastb ymm7 , byte[rsp  ] ; broadcast mask '='
-
-	vpand ymm14 , ymm1 , ymm7 ; check reduduant might have been done before 
-	vpand ymm12 , ymm1 , ymm5 ; mask all aperance of 0x34 
-	vpsrldq ymm13 , ymm12 , 2 ; move mask to 2 bytes right 
-	vpsrldq ymm12 , ymm12 , 1 ; move mask 1 byte right 
-
-	vpand ymm13 , ymm13 , ymm12 ; mask to see whihc position aligns 
-	vpand ymm13 , ymm13 , ymm14  ; see which have the position  
-	vpsrldq ymm13 , ymm13 , 1 ; move mask 1 byte right
-	
-	; check flow of genral purpose setup
-	vpmovmskb r8d , ymm13
-	lzcnt eax , r8d
-	lea rax , [rax +  1 ]
-	 ; remember to check if zero use brancheless 
-	 ; if zero 
-	mov r8 , qword[rdi + rax] ; move mantissa 
-	mov rcx , 0x2E2E2E2E2E2E2E2E ; mask for '.' 
-	and rcx , r8 
-	lzcnt rcx , rcx
-	mov r8 , rcx 
-	add rcx , rax 
-	add rax , 9 
-	cmp r8d , 32
-	cmovne  rax , rcx 
-	
-	mov r9 , qword[rdi + rax ] ; move exponent
-	; extarcting word in r8 and r9
-
-
-	; finding 38 , 34 
 two_line: 
 three_line : 
-four_line: 
-five_lien: 
-six_line : 
-seven_line: 
-eight_line:
-; in case th e 8 byte are lost 
+four_line:
+
+
+
 resync_scan : 
 end : 
 	add rsp , 16
