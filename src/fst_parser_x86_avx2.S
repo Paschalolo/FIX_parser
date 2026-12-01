@@ -19,8 +19,8 @@ SECTION .data
 SECTION .bss
 SECTION .text 
 ; int parse_impl_singleline(void* payload_addr , void* parsed_addr , unsigedn char* my_target_id  , size_t sz );
-; NOTE : on global_parse_impL_singleline  ; cannot be less than a cache lien DONE for uptimal loads and reads 
-global parse_impl_singleline 
+; NOTE : on global_parse_impL_singleline  ; cannot be less than a cache lien DONE for uptimal loads and reads
+
 ; parseimpl(void* py_addr , void* parsed_addr , size_t sz ){
 ; There should be startegy for single line 
 ; There should be for multiple reads 
@@ -45,16 +45,6 @@ global parse_impl_singleline
 ;}
 
 ; input_buf -> rdi , output_buf -> rsi  ,  sz -> rdx 
-parse_impl_singleline1:
-	mov rbp , rsp 
-	sub rsp , 16 ts: 6, done.
-Counting objects: 10
-	mov qword[rsp] , 0x0101010101010101
-	vpbroadcastq ymm0 , qword[rsp] 
-
-	add rsp , 16 
-	mpv rsp , rbp 
-	ret 
 ; This implementation will be used int hte multi line file 
 parse_impl_single : 
 ; starting base model implentation
@@ -77,7 +67,9 @@ parse_impl_single :
 
 	vpmovmskb r9 , ymm2 ; mov mask position to r9 
 
-	lzcnt rcx , r9 ; count the number of leaidng zero bits of the mask 0x01 
+	lzcnt rcx , r9 ; count the number of leaidng zero bits of the mask 0x01
+
+/* keep 
 
 	add rcx , 1 ; add 1 to the shift 
 
@@ -123,6 +115,8 @@ parse_impl_single :
 	; Loop program to finihs in one to two loop iteration for single scalar 
 	; switch statement to jump to corrrect loop stage 
 	; friction point 
+
+	*/
 one_line:
 	; say registers containing the 54  , 40 , 35 
 	; 54 = 0x35 , 0x34   40 = 0x34 ,  0x30   35 = 0x33  , 0x35  , = = 0x3D
@@ -200,7 +194,7 @@ one_line:
 	vpand ymm13 , ymm13 , ymm12 
 	vpand ymm15 , ymm14 , ymm13 ; mask with = ymm14 contains position with it
 
-
+; extracting 56 
 	vpbroadcastb ymm5 , byte[rsp + 2 ] ; move masj 0x35 
 	vpbroadcastb ymm6 , byte[rsp + 3 ] ; move masj 0x36
 
@@ -224,7 +218,9 @@ one_line:
 
 	vpand ymm13 , ymm12 , ymm13
 	vpand ymm13 , ymm13 , ymm14 ; mask with =
-	vpsrldq ymm13 , ymm13 , 1 ; contains position of stock 
+	vpsrldq ymm13 , ymm13 , 1 ; contains position of stock
+
+
 	; 44 princing extract it and do it in xmm regitser before writing back
 	; This is for pricing
 	
