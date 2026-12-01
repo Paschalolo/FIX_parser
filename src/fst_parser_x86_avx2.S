@@ -14,9 +14,33 @@
 ;  note of function 
 
 
+; data section
 SECTION .data
+	; This are the mask to extract numbers 
+	balign 64
+
+	; mask of '|' 
+	my_mask_seperator db 0x01 
+
+	; mask of '=' 
+	my_mask_equal_ db 0x3D 
+
+	;                  34          	 38 
+	my_mask_fatnum_ db 0x33 , 0x34 , 0x33 ,  0x38 
+
+	;                  49          	 56            55 
+	my_mask_string_ db 0x34 , 0x39 , 0x35 , 0x36 , 0x35 , 0x35 
+
+	;                   35            54            40
+	my_mask_singles_ db 0x33 , 0x35 , 0x35 , 0x34 , 0x34 , 0x30
+
+	;                 44        
+	my_mask_price_ db 0x34 , 0x34
 	
+; Uninintiliazed data area 
 SECTION .bss
+
+; code segment 
 SECTION .text
 extern my_firm_name
 ; int parse_impl_singleline(void* payload_addr , void* parsed_addr , unsigedn char* my_target_id  , size_t sz );
@@ -125,9 +149,44 @@ parse_single_line :
 	mov rbp , rsp 
 	sub rsp , 16 
 	cmp edx , 64 
-		
+	je one_line 
+	cmp edx , 128 
+	je two_line 
+	cmp edx , 192
+	je three_line 
+	cmp edx , 256
+	je four_line 
 	
 one_line:
+	vmovdqa ymm0 , [rdi] ; pull first 32 bytes of cacheline  
+	vmovdqa ymm1 , [rdi + 32 ] ; pull second batch of cacheline
+
+	; mask out for = 	
+	vpbroadcastb ymm2 , [my_mask_equal_] ; broad cast mask of =  
+	vpbroadcastb ymm3 , [my_mask_seperator] ; broad cast mask of |
+	
+	vpcmpeqb ymm6  , ymm2 , ymm0  ; mask out = 
+	vpcmpeqb ymm7 , ymm2 , ymm1 ; mask out = 
+	vpcmpeqb ymm8 , ymm3 , ymm0  ; mask out seperator 
+	vpcmpeqb ymm9 , ymm3 , ymm1 ; mask out seperator 
+
+	; Finding price 
+	vpbroadcastb ymm4 , [my_mask_price_] ; broad cast mask of 0x34
+	vpcmpeqb  ymm5 , ymm4 , ymm0 ; mask out 0x34 
+	vpmovdqa ymm10 , ymm5 
+	vpcmpeqb  ymm4 , ymm4 , ymm1 ; mask of 0x34
+	vpmovdqa ymm10 , ymm4 
+
+	
+
+	vpmovmskb rax  
+	
+
+
+
+	
+
+		
 two_line: 
 three_line : 
 four_line:
