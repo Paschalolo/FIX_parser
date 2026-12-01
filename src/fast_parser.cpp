@@ -3,6 +3,7 @@
 #include <sys/mman.h>
 #include <linux/mman.h>
 #include <fcntl.h>
+#include <new> /* FOr hardware destructive inference size*/
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
@@ -16,29 +17,6 @@ enum class Parser_target{
 	MULTILINE , 
 	ALL
 };
-template < Parser_target T>
-class alignas(64) FIX_Payload_Parser{
-	private : 
-		void* m_payload_addr_; 
-		void* m_parsed_addr_ ;
-		unsigned char* m_my_target_id;
-		size_t m_parsed_sz_;
-	public:
-		FIX_Payload_Parser(void* payload_addr ,unsigned char* t_id , size_t sz) noexcept;
-		~FIX_Payload_Parser();
-
-		static inline __attribute__((always_inline)) int  parse(void* p_addr , void *parsed_addr , size_t  sz ){
-			return parse_impl_singleline(p_addr , parsed_addr , sz); 
-		}
-		inline __attribute__((always_inline)) int  parse_multiline(){
-			return parse_impl_multiline(m_payload_addr_ , m_parsed_addr_ , m_parsed_sz_);
-		}
-		void* get_parsed_addr() const {
-			return m_parsed_addr_;
-		}
-	
-};
-
 struct alignas(64) parsed_data{
 	std::uint64_t m_price ;
 	unsigned char m_sendercomp_id[4] ;
@@ -51,6 +29,47 @@ struct alignas(64) parsed_data{
 	std::uint8_t m_msg_type ;
 	std::uint8_t m_parse_status ;
 };
+template < Parser_target T>
+class alignas(64) FIX_Payload_Parser{
+	private : 
+		void* m_payload_addr_; 
+		void* m_parsed_addr_ ;
+		unsigned char* m_my_target_id;
+		size_t m_parsed_sz_;
+	public:
+		FIX_Payload_Parser(void* payload_addr ,unsigned char* t_id , size_t sz) noexcept;
+		~FIX_Payload_Parser();
+
+		static inline __attribute__((always_inline)) int  parse(void* p_addr , parsed_data *parsed_addr , size_t  sz ){
+			return parse_impl_singleline(p_addr , parsed_addr , sz); 
+		}
+		inline __attribute__((always_inline)) int  parse_multiline(){
+			return parse_impl_multiline(m_payload_addr_ , m_parsed_addr_ , m_parsed_sz_);
+		}
+		void* get_parsed_addr() const {
+			return m_parsed_addr_;
+		}
+	
+};
+
+template <size_t T , size_t ALIGN = T-1>
+int test_fix_parser(char* p_addr ,  parsed_data* parsed_addr, size_t sz ){
+	if( sz &  ALIGN){
+		return -1 ;
+	}
+	alignas(std::hardware_destructive_interference_size) char d_val[20] {
+	'3' , '5' , '4', '9' , '5' , '6' , '3' , '4' , '5' , '5' , '5' , '4' , 
+	'3' , '8' , '4' , '4' , '4' , '0' , '=' , '|'
+	};
+	auto cnt = 16ULL ;
+	while(cnt < sz){
+			
+	}
+	
+	
+
+}
+
 
 constexpr size_t PARSED_DATA_SZ = sizeof(parsed_data);
 constexpr size_t AVG_FIXD_PAYLD_SZ = 128ULL;
