@@ -17,7 +17,8 @@
 SECTION .data
 	
 SECTION .bss
-SECTION .text 
+SECTION .text
+extern my_firm_name
 ; int parse_impl_singleline(void* payload_addr , void* parsed_addr , unsigedn char* my_target_id  , size_t sz );
 ; NOTE : on global_parse_impL_singleline  ; cannot be less than a cache lien DONE for uptimal loads and reads
 
@@ -93,6 +94,10 @@ SECTION .text
 	mov r12 , 0x0000FFFF0000FFFF
 	and r13 , r12 
 
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+Enumerating objects: 7, done.
+Counting objects: 100% (7/7), done.
+Delta compression using up to 6 threads
 ; oDD 
 	shr r10 , 16 
 	and r10 , r12 
