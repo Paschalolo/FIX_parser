@@ -9,7 +9,7 @@
 #include <cstdint>
 
 
-extern "C" int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr , size_t sz );
+extern "C" int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr ,size_t  sz );
 extern "C" int parse_impl_multiline(void* __restrict__  payload_addr , void* __restrict__  parsed_addr , size_t sz );
 
 /* My firm name */

@@ -118,9 +118,15 @@ Delta compression using up to 6 threads
 	*/
 
 ; Function to parse single line max is 256 bytes 
+; int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr , size_t sz )
+; payload_addr -> rdi , parserd _addr -> rsi , sz -> rdx 
+; This is a hot pathn should be placed together in the 4kb hot libary 
 parse_single_line : 
+	mov rbp , rsp 
+	sub rsp , 16 
+	cmp edx , 64 
+		
 	
-
 one_line:
 two_line: 
 three_line : 
