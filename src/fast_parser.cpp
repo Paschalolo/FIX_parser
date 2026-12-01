@@ -68,9 +68,6 @@ int test_fix_parser(char* p_addr ,  parsed_data* parsed_addr, size_t sz ){
 	while(cnt < sz){
 			
 	}
-	
-	
-
 }
 
 
