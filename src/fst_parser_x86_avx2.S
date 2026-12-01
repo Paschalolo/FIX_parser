@@ -45,7 +45,22 @@ SECTION .text
 ;}
 
 ; input_buf -> rdi , output_buf -> rsi  ,  sz -> rdx 
-; This implementation will be used int hte multi line file 
+; This implementation will be used int hte multi line file
+
+
+; struct 
+;struct alignas(64) parsed_data{                                                                                                
+ ;         std::uint64_t m_price ;                                                                                                
+ ;         std::uint64_t m_sendercomp_id ;                                                                                        
+ ;       std::uint64_t m_targetcomp_id ;                                                                                        
+ ;         std::uint64_t m_symbol ;                                                                                               
+ ;         std::uint32_t m_msg_sequence ;                                                                                         
+ ;         std::uint32_t m_order_qty ;                                                                                            
+ ;         std::uint8_t m_side;                                                                                                   
+ ;         std::uint8_t m_order_type;                                                                                             
+ ;         std::uint8_t m_msg_type ;                                                                                              
+ ;         std::uint8_t m_parse_status ;                                                                                          
+ ; };
 parse_impl_single : 
 ; starting base model implentation
 	mov rbp , rsp 
