@@ -184,11 +184,201 @@ one_line:
 	cmove rcx , ebx 
 
 	; shift value to the end 
-	vpsrldqa ymm4 , ymm11 ,  find a stuff for this 
-		ymm5 
+	vpsrldqa ymm4 , ymm11 ,   
+		ymm5
 
+	; extracting 54 
+	vpbroadcastb  ymm2 , [my_mask_singles_ + 2  ] ; mask for 0x35 
+	vpbroadcastb  ymm3 , [my_mask_singles_  + 3 ] ; mask for 0x34
 	
+	vpsubb ymm11 , ymm0 ,ymm10 ; contians base of first 32 bytes 
+	vpsubb ymm12 , ymm1 ,ymm10 ; contains base of second 32 bytes
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
 
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and =  
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; ================== extract the mask and get from position ymmm11 and ymm12
+
+	; coming soon details 
+
+	; extracting 40 
+	vpbroadcastb  ymm2 , [my_mask_singles_ + 4  ] ; mask for 0x34 
+	vmovdqa ymm3 , ymm10; move mask 0x30 to ymm3 	
+	
+	vpsubb ymm11 , ymm0 ,ymm10 ; contians base of first 32 bytes 
+	vpsubb ymm12 , ymm1 ,ymm10 ; contains base of second 32 bytes
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+	; ========== extract mask 
+	; details coming soon ; 
+
+;================================================
+
+	; EXtract string possitions 
+	; extract 49 
+	vpbroadcastb  ymm2 , [my_mask_string_  ] ; mask for 0x34 
+	vpbroadcastb  ymm3 , [my_mask_string_  + 1  ] ; mask for 0x39 
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; =========== extract the position  to gpr and start chunring string from there 
+	; extarct 56
+
+	vpbroadcastb  ymm2 , [my_mask_string_ + 2  ] ; mask for 0x35
+	vpbroadcastb  ymm3 , [my_mask_string_  + 3  ] ; mask for 0x36 
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; =========== extract the position  to gpr and start chunring string from there
+
+
+	; extract 55
+
+	vpbroadcastb  ymm2 , [my_mask_string_  + 4 ] ; mask for 0x35 
+	vpbroadcastb  ymm3 , [my_mask_string_  + 4  ] ; mask for 0x35 
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; =========== extract the position  to gpr and start chunring string from there 
+
+
+; =============================
+	; extract fatnums now 
+	; ectract 34 
+
+	vpbroadcastb  ymm2 , [my_mask_fatnum_  ] ; mask for 0x33
+	vpbroadcastb  ymm3 , [my_mask_fatnum_  + 1  ] ; mask for 0x34 
+	
+paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; =========== extract the position  to gpr and start chunring string from there
+
+	; extarct 38 
+	vpbroadcastb  ymm2 , [my_mask_string_  + 2 ] ; mask for 0x33 
+	vpbroadcastb  ymm3 , [my_mask_string_  + 3 ] ; mask for 0x38 
+	
+	; compare bytes 
+	vpcmpeqb ymm4 , ymm2 , ymm0
+	vpcmpeqb ymm5 , ymm3 , ymm0 
+
+	vpcmpeqb ymm8 , ymm2 , ymm1 
+	vpcmpeqb ymm9 , ymm3 , ymm1
+
+	vpsrldq ymm4 , ymm4 , 3 ; shift to poisiton 
+	vpsrldq ymm5 , ymm5 , 2 ; shift to poisiton
+
+	vpsrldq ymm8 , ymm8 , 3 ; shift to poisiton 
+	vpsrldq ymm9 , ymm9 , 2 ; shift to poisiton
+
+	vpand ymm4 , ymm4 , ymm5 ; and the posoiton to mastch 
+	vpand ymm8 , ymm8 , ymm9 ; and the posiiton to match 
+
+	vpand ymm4 , ymm4  , ymm6 ; and with the mask of | and = 
+	vpand ymm8 , ymm8, ymm7 ; and with the mask of = and |
+
+	; =========== extract the position  to gpr and start chunring string from there 
 
 
 
