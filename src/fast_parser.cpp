@@ -1,10 +1,8 @@
 
-#include <iterator>
 #define  _DEFAULT_SOURCE
 #include <sys/mman.h>
 #include <linux/mman.h>
 #include <fcntl.h>
-#include <new> /* FOr hardware destructive inference size*/
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
@@ -36,34 +34,6 @@ struct alignas(64) parsed_data{
 };
 
 
-// ======================== UTILITY 
-/* Hash collision dectector */ 
-uint64_t magic = 0x9E3779B97F4A7C15ULL;
-constexpr std::uint64_t pack_symbol(std::string_view str ) noexcept{
-	std::uint64_t val {};
-	auto sz = str.size() ;
-	for(auto i = 0; i < sz   ; i++){
-		val |= static_cast<std::uint64_t>(str[i])  << (8ULL * (8 - i))  ;
-	}
-	return val ;
-
-}
-
-template <size_t SZ>
-struct HashTable_builder{
-	std::uint64_t magic ;
-	std::uint64_t count ;
-	std::array<uint64_t, SZ > m_expected{};
-};
-
-template <size_t SZ > 
-consteval std::uint64_t find_perfect_hash(const std::array<std::string_view , SZ >&  syms){
-	std::array<std::uint64_t , SZ> pack_keys {};
-	auto sym_sz = syms.size();
-	for(size_t i = 0uz ; i < sym_sz; i++ ){pack_keys }
-	throw "NO size fonud that fits ";	
-}
-uint64_t magic = 0x9E3779B97F4A7C15ULL;
 // =====================================
 template < Parser_target T>
 class alignas(64) FIX_Payload_Parser{
