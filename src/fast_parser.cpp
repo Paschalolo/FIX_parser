@@ -1,4 +1,5 @@
 
+#include <iterator>
 #define  _DEFAULT_SOURCE
 #include <sys/mman.h>
 #include <linux/mman.h>
@@ -7,7 +8,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
-
+#include <string_view>
+#include <array>
 
 extern "C" int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr ,size_t  sz );
 extern "C" int parse_impl_multiline(void* __restrict__  payload_addr , void* __restrict__  parsed_addr , size_t sz );
@@ -32,6 +34,37 @@ struct alignas(64) parsed_data{
 	std::uint8_t m_msg_type ;
 	std::uint8_t m_parse_status ;
 };
+
+
+// ======================== UTILITY 
+/* Hash collision dectector */ 
+uint64_t magic = 0x9E3779B97F4A7C15ULL;
+constexpr std::uint64_t pack_symbol(std::string_view str ) noexcept{
+	std::uint64_t val {};
+	auto sz = str.size() ;
+	for(auto i = 0; i < sz   ; i++){
+		val |= static_cast<std::uint64_t>(str[i])  << (8ULL * (8 - i))  ;
+	}
+	return val ;
+
+}
+
+template <size_t SZ>
+struct HashTable_builder{
+	std::uint64_t magic ;
+	std::uint64_t count ;
+	std::array<uint64_t, SZ > m_expected{};
+};
+
+template <size_t SZ > 
+consteval std::uint64_t find_perfect_hash(const std::array<std::string_view , SZ >&  syms){
+	std::array<std::uint64_t , SZ> pack_keys {};
+	auto sym_sz = syms.size();
+	for(size_t i = 0uz ; i < sym_sz; i++ ){pack_keys }
+	throw "NO size fonud that fits ";	
+}
+uint64_t magic = 0x9E3779B97F4A7C15ULL;
+// =====================================
 template < Parser_target T>
 class alignas(64) FIX_Payload_Parser{
 	private : 
@@ -54,21 +87,6 @@ class alignas(64) FIX_Payload_Parser{
 		}
 	
 };
-
-template <size_t T , size_t ALIGN = T-1>
-int test_fix_parser(char* p_addr ,  parsed_data* parsed_addr, size_t sz ){
-	if( sz &  ALIGN){
-		return -1 ;
-	}
-	alignas(std::hardware_destructive_interference_size) char d_val[20] {
-	'3' , '5' , '4', '9' , '5' , '6' , '3' , '4' , '5' , '5' , '5' , '4' , 
-	'3' , '8' , '4' , '4' , '4' , '0' , '=' , '|'
-	};
-	auto cnt = 16ULL ;
-	while(cnt < sz){
-			
-	}
-}
 
 
 constexpr size_t PARSED_DATA_SZ = sizeof(parsed_data);
