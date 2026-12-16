@@ -1,4 +1,5 @@
 
+*.idx
 *.json 
 bin/
 text/
