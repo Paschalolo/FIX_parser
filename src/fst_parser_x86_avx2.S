@@ -209,22 +209,456 @@ one_line:
 	shl r8 , 8 ; shift r8 << 8 bits
 	or rax , r8
 
+	; PLace blocks here to kill dependencies pxor and show it can reuse registers */
 
+	; extarcting 40  
 
+	vpbroadcastb ymm4 , byte[my_mask_singles_+ 4] ; mask for 0x34 
+	vpbroadcastb ymm5 , byte[my_mask_singles_ + 5] ; mask for 0x30
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x34 
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x30
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x34 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x30
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 ,16 
+	or rax , r8 ; move to bits 23 : 16 
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 16 ; shift r8 << 16 bits
 
 	
+; pxor remove dependeicies 
+
+
+	; extarcting 49  
+
+	vpbroadcastb ymm4 , byte[my_mask_string_] ; mask for 0x34 
+	vpbroadcastb ymm5 , byte[my_mask_string_ + 1 ] ; mask for 0x39
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x34 
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x39
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x34 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x39
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 , 24  
+	or rax , r8 ; move to bits  31 : 24 
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 24 ; shift r8 << 24 bits
 
 
 
+	; extarcting 56  
+
+	vpbroadcastb ymm4 , byte[my_mask_string_ + 2 ] ; mask for 0x35 
+	vpbroadcastb ymm5 , byte[my_mask_string_ + 3 ] ; mask for 0x36
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x35
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x36
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x35 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x36
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 , 32   
+	or rax , r8 ; move to bits  39 : 32 
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 32 ; shift r8 << 32 bits
 
 
 
+	; extarcting 55  
+
+	vpbroadcastb ymm4 , byte[my_mask_string_ + 2 ] ; mask for 0x35 
+	vpbroadcastb ymm5 , byte[my_mask_string_ + 2 ] ; mask for 0x35
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x35
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x35
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x35 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x35
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 , 40   
+	or rax , r8 ; mov to 40 bit position  
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 40 ; shift r8 << 32 bits
 
 
 
+	; extarcting  38   
+
+	vpbroadcastb ymm4 , byte[my_mask_fatnum_] ; mask for 0x33 
+	vpbroadcastb ymm5 , byte[my_mask_fatnum_  + 3 ] ; mask for 0x38
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x33
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x38
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x33 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x38
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 , 48   
+	or rax , r8 ; mov to 48 bit position  
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 48 ; shift r8 << 48 bits
 
 
+	; extarcting  34  
 
+	vpbroadcastb ymm4 , byte[my_mask_fatnum_  ] ; mask for 0x33 
+	vpbroadcastb ymm5 , byte[my_mask_fatnum_  + 1 ] ; mask for 0x34
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x33
+	vpcmpeqb ymm9 , ymm5 , ymm0 ; mask with  0x34
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x33 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x34
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	shl r8 , 64    
+	or rax , r8 ; mov to 64 bit position  
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	shl r8 , 64 ; shift r8 << 64 bits
+
+
+	; extarcting  44  
+
+	vpbroadcastb ymm4 , byte[my_mask_fatnum_ +  + 1 ] ; mask for 0x34 
+	vpbroadcastb ymm5 , byte[my_mask_fatnum_  + 1 ] ; mask for 0x34
+	
+	vpcmpeqb ymm7 , ymm4 , ymm0 ; mask with 0x34
+	vmovdqa ymm9 , ymm7 
+	
+	vpcmpeqb ymm2 , ymm4 , ymm1  ; mask seocnd line with 0x34 
+	vpcmpeqb ymm3 , ymm5 , ymm1 ; mask second line with 0x34
+	
+	; for edge cases save values in case 
+	vpalignr ymm13 , ymm7 , ymm2 , 4 ; check in manuals later high level moving bug 
+	vpalignr ymm14 , ymm9 , ymm3 , 4
+	;-----------------------
+
+	vpsrldq ymm7 , ymm7 ,3  ; shift results into place 
+	vpsrldq ymm9 , ymm9 , 2
+
+	vpsrldq ymm2 , ymm2 , 3
+	vpsrldq ymm3 , ymm3 , 2
+
+	vpand ymm7 , ymm7 , ymm9 ; combine masks
+	vpand ymm2 , ymm2, ymm3; combine masks
+
+	vpand ymm7 , ymm7 , ymm6 ; mask with mask of (| and =)
+	vpand ymm2 , ymm8 , ymm2 ; mask with mask of (| and =)
+
+	vpmovmskb r8 , ymm7 ; move mask to r8
+	vpmovmskb r10 , ymm2 ; move other mask to r10
+	shl r8 , 32 ; move r8 << 32 
+	or r8 , r10 ; mix both values 
+
+	; count number of zeros 
+	lzcnt r8 , r8
+	cmp r8 , 64
+	cmove r8 , 0 ; if no bits found move r8 to zero hence value is set to zero  
+	mov r9b , r8b , move to low 8 bit
+
+	; explore edge case for 54 This is in case of a bleed  
+	vpand ymm13 , ymm12 , ymm13 ; mask to explcit only select my 8byte window  
+	vpand ymm14 , ymm12 , ymm14  ; mask to select my 8byte window
+	
+	; shifting to the right position 
+	vpsrldq ymm13 , ymm13, 3
+	vpsrldq ymm14, ymm14 , 2
+
+	; and with saved compute 
+	vpand ymm13 , ymm14 , ymm13 
+	vpand ymm13 , ymm10 , ymm13
+
+	; extract edge case values 
+	vpmovmskb r8 , ymm13 ; move mask to r8
+	; caclulate mask count this is based on moving by 4 bytes 
+	
+	lzcnt r8 , r8
+	add r8 , 4 
+	cmp r8 , 68
+	cmove r8 , 0
+	mov r9b , r8b
+
+; ==============================================
+EXTRACTION BEGINS 
+; WE WILL INTERLEAVE IT WITH THE REST LATER 
 	; first 32 bytes 
 	vpand ymm6 , ymm6 , ymm8 ; ymm6 contians full mask for that  first 32 byte line for | and = 
 	; second 32 bytes 
