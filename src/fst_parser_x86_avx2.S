@@ -11,19 +11,28 @@
 ; copies of the Software, and to permit persons to whom the Software is
 ; furnished to do so, subject to the following conditions:
 
-;  note of function 
 
 
 ; data section
 SECTION .data
+	; Offset functions
+	align 64
+	line_jump_table
+		dq cold_packet 
+		dq one_line ; 64 bytes 
+		dq two_line  ; 128 bytes 
+		dq three_line ; 156 bytes 
+		dq four_lines ; 256 bytes 
 	; This are the mask to extract numbers 
-	balign 64
 
 	; mask of '|' 
-	my_mask_seperator db 0x01 
+	my_mask_seperator db 0x7C 
 
 	; mask of '=' 
 	my_mask_equal_ db 0x3D 
+	
+	;                   35            54            40
+	my_mask_singles_ db 0x33 , 0x35 , 0x35 , 0x34 , 0x34 , 0x30
 
 	;                  34          	 38 
 	my_mask_fatnum_ db 0x33 , 0x34 , 0x33 ,  0x38 
@@ -31,8 +40,6 @@ SECTION .data
 	;                  49          	 56            55 
 	my_mask_string_ db 0x34 , 0x39 , 0x35 , 0x36 , 0x35 , 0x35 
 
-	;                   35            54            40
-	my_mask_singles_ db 0x33 , 0x35 , 0x35 , 0x34 , 0x34 , 0x30
 
 	;                 44        
 	my_mask_price_ db 0x34 , 0x34
@@ -57,34 +64,98 @@ extern my_firm_name
 parse_single_line : 
 	mov rbp , rsp 
 	sub rsp , 16 
-	cmp edx , 64 
-	je one_line 
-	cmp edx , 128 
-	je two_line 
-	cmp edx , 192
-	je three_line 
-	cmp edx , 256
-	je four_line 
-	
+	shr edx , 6
+	cmp edx , 4 
+	cmovg rdx , 0
+	lea rax , [rel line_jump_table ]
+	jmp qword [rax * rdx]
+
+; NOTE  TWO PHASE OF THE PASER 
+; * parsing and placing offset in registers
+; * extraction of valkues and copying to memory 
+; Two registers used to hold offset of up to 255 
+; rax , r9 
+; Numbers offset held in registers 
+; rax || 34 || 38 || 55 || 56 || 49 || 40 || 54 || 35 || 
+; r9 ; || ........... || 44 ||
+; To exploit the execution ports use of the functional units will be overlapped to squeeze the most perfomrance out of it
+
+
+align 16 
+four_line: 
+
+align 16 
+three_line
+
+align 16 
+two_line :
+
+align 16 
 one_line:
+	xor rax , rax ; clear the registers needed 
+	xor r9 , r9 
 	vmovdqa ymm0 , [rdi] ; pull first 32 bytes of cacheline  
 	vmovdqa ymm1 , [rdi + 32 ] ; pull second batch of cacheline
 
 	; mask out for = 	
-	vpbroadcastb ymm2 , [my_mask_equal_] ; broad cast mask of =  
-	vpbroadcastb ymm3 , [my_mask_seperator] ; broad cast mask of |
+	vpbroadcastb ymm2 , byte [my_mask_equal_] ; broad cast mask of =  
+	vpbroadcastb ymm3 , byte [my_mask_seperator] ; broad cast mask of |
 	
 	vpcmpeqb ymm6  , ymm2 , ymm0  ; mask out = 
 	vpcmpeqb ymm7 , ymm2 , ymm1 ; mask out =
 
-	vpsrldq ymm6 , ymm6 , 1 ; shift by 1 to start of value 
-	vpsrldq ymm7 , ymm7 , 1 ; shift by 1 to start of value 
+	vpcmpeqb ymm8 , ymm3 , ymm0  ; mask out |  
+	vpcmpeqb ymm9 , ymm3 , ymm1 ; mask out |
+	
+	; Checks for bleeding edge case 
+	vpalignr  ymm10 , ymm6 , ymm7  , 4  ; extract the bits 
+	vpalignr  ymm11 , ymm8 , ymm9 , 4  ; extract the bits 
 
-	vpcmpeqb ymm8 , ymm3 , ymm0  ; mask out seperator 
-	vpcmpeqb ymm9 , ymm3 , ymm1 ; mask out seperator
+	; shifting for positioning 
+	vpsrldq ymm6 , ymm6 , 1
+	vpsrldq ymm7 , ymm7 , 1
 
 	vpsrldq ymm8 , ymm8 , 4 
-	vpsrldq ymm9 , ymm9 , 4 
+	vpsrldq ymm9 , ymm9 , 4
+
+
+	; 35 offset 
+	vpbroadcastb ymm4 , byte[my_mask_singles_ ] ; mask for 0x33  
+	vpbroadcastb ymm5 , byte[my_mask_singles_ + 1] ; mask for 0x35 
+	
+	vpcmpeqb ymm4 , ymm4 , ymm0 
+	vpcmpeqb ymm5 , ymm5 , ymm0
+
+	vpsrldq ymm4 , ymm4 ,3 
+	vpsrldq ymm5 , ymm5 , 2
+
+	vpand ymm2 , ymm6 , ymm8 	
+	vpand ymm3 , ymm4 , ymm5
+	
+	vpand ymm2 , ymm2 , ymm3
+	vpmovmskb r8 , ymm2 ; move mask to r8
+	
+	; count number of zeros 
+	lzcnt r8w , r8w
+	mov al , r8b ; move count to last position in byte
+
+	; extarcting 54  
+
+	vpbroadcastb ymm4 , byte[my_mask_singles_+ 1] ; mask for 0x35  
+	vpbroadcastb ymm5 , byte[my_mask_singles_ + 3] ; mask for 0x34
+	
+	vpcmpeqb ymm4 , ymm4 , ymm0 
+	vpcmpeqb ymm5 , ymm5 , ymm0
+	
+	vpcmpeqb ymm4 , ymm4 , ymm0 
+	vpcmpeqb ymm5 , ymm5 , ymm0
+	
+	vpsrldq ymm4 , ymm4 ,3 
+	vpsrldq ymm5 , ymm5 , 2
+
+
+
+
 
 	; first 32 bytes 
 	vpand ymm6 , ymm6 , ymm8 ; ymm6 contians full mask for that  first 32 byte line for | and = 
@@ -392,10 +463,6 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	
 
 		
-two_line: 
-three_line : 
-four_line:
-
 
 
 resync_scan : 
