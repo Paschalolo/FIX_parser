@@ -11,7 +11,7 @@
 ; copies of the Software, and to permit persons to whom the Software is
 ; furnished to do so, subject to the following conditions:
 
-
+%include "hash_params.inc"
 
 ; data section
 SECTION .data
@@ -47,13 +47,16 @@ SECTION .data
 	balign 8 
 	my_point_dot_ dq 0x2E2E2E2E2E2E2E2E   
 	my_point_seperator_ dq 0x7C7C7C7C7C7C7C7C   
-	my_mask1_seperator dq 	       0xFF00000000000000
+	my_mask1_seperator dq  0xFF00000000000000
 ; Uninintiliazed data area 
 SECTION .bss
 
 ; code segment 
 SECTION .text
 extern my_firm_name
+extern MAGIC_HASH_SYMBOL
+extern MAGIC_SHIFT
+
 ;Macros 
 %macro extract_32bit_value 
 
@@ -988,24 +991,51 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	mov byte [rsi + 46] , cl
 
 	; finding 49 
-	mov r8 , qword [my_firm_name] ; move the firm named bytes here 
 	mov ebx , eax 
 	shl ebx , 24
 	and ebx , 0xFF
 	mov r10 , qword[my_point_seperator_] ; move the mask byte | to check end 
 	mov rcx , qword[rdi + rbx ]
 	and r10 , rcx ; mask out 0x7C 
-	shl r10 , 1 ; bring top bits to 7 bit positon 
+	shr r10 , 1 ; bring top bits to 7 bit positon 
 	mov r11 , qword[my_mask1_seperator] ; move mask  
 	tzcnt r10 , r10 ; count trailing bits 
-	sar r10 , r10 ; get the correct mask positon 
-	and rcx , r10 ; mask to get bits position
-	cmp r8 , rcx 
-	sete r8b 
-	mov qword[rsi + ] , rcx ; write value back to place 
-		
-
+	sar r11 , r10 ; get the correct mask positon 
+	and rcx , r11 ; mask to get bits position
+	mov qword[rsi + 8 ] , rcx ; write value back to place 
 	
+	; finding 56
+	mov rbx , rax 
+	shl rbx , 32 
+	and ebx , 0xFF
+	mov r10 , qword[my_point_seperator_] ; move the mask byte | to check end 
+	mov rcx , qword[rdi + rbx ] ; bring in the qword 
+	and r10 , rcx 
+	shr r10 , 1
+	mov r11 , qword[my_mask1_seperator] ; move mask  
+	tzcnt r10 , r10 ; count trailing bits 
+	sar r11 , r10 ; get the correct mask positon 
+	and rcx , r11 ; mask to get bits position
+	mov qword[rsi + 16 ] , rcx ; write value back to place
+
+	; finding 55
+	mov rbx , rax 
+	shl rbx , 40
+	and ebx , 0xFF 
+	mov r10 , qword[my_point_seperator_] ; move the mask byte | to check end
+	mov rcx , qword[rdi + rbx] ; bring in the word 
+	and r10 , rcx 
+	shr r10 , 1 
+	mov r11 , qword[my_mask1_seperator] ; move mask  
+	tzcnt r10 , r10 ; count trailing bits 
+	sar r11 , r10 ; get the correct mask positon 
+	and rcx , r11 ; mask to get bits position
+
+	; Hashing function 
+	; uint32_t idx = ((key ^ (key >> shift)) * HASH_MAGIC) >> 58;
+	mov r12 , rcx 
+	shl r12 , SHIFT
+MAGIC_HASH_SYMBOL	
 
 
 
