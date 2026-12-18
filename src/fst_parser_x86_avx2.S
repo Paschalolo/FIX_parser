@@ -953,7 +953,15 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 
 	; =========== extract the position  to gpr and start chunring string from there 
 
+	; Extraction points 	
+	; Numbers offset held in registers 
+	; rax || 34 || 38 || 55 || 56 || 49 || 40 || 54 || 35 || 
+	; r9 ; || ........... || 44 ||
 
+	; Finding 35
+	mov rbx , rax 
+	and rbx , 0xFF ; to extract the 35 position
+	mov cl , byte[rdi + rbx] ; offset moving the byte to position 
 
 
 	
