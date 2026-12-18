@@ -1134,9 +1134,77 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 
 
 	; finding 44 
-	
+	movzx r9d , r9b 
+	lea rax , [rdi + r9] ; compute the adress neccesary 
+	mov rcx  , qword [rdi + r9]
+	mov r8  , qword[my_point_dot_]
+	and r8 , rcx ; fix issue shere 
+	shl r8 , 2 
+	tzcnt r8 , r8
+	shrx  rax , r8 , 3
+	lea rax , [rdi + r9 + rax] ; gain the address of the dot
+	add rax , 1 ; gain adress after . 
+	add r8 , 8
+	cmp r8 , 72 
+	cmove r8 , 0 
+	sub rcx , qword [ ascii_zero_8 ]
+	shrx rcx , rcx,  r8
 
-		
+	; for dot 
+	mov rax , [rdi + rax ]
+	mov r10 , qword[my_point_seperator_]
+	; bug here for maskign 
+	and r10 , rax 
+	shr r10 , 2
+	tzcnt r10 , r10
+	add r10 , 8 
+	cmp r10 , 72
+	cmove r10 , 0
+	sub rax , qword [ ascii_zero_8 ]
+	shrx rax , rax , r10
+
+	; Extracting the numbers using 4byte but shifting 
+	; for rcx 
+
+	; Round 1 8 BYtes -> 4 * 16bit pairs 
+	imul rcx , rcx , 0x0A01 ; odd bytes 
+	shr rcx , 8 
+	and rcx , qword[mask_low_bytes ]
+
+	; Round 2  4 * 16 bits -> 2 * 32 bits quads 
+	imul rcx . rcx , 0x00640001
+	shr rcx  , 16
+	and rcx , qword[mask_low_words]
+
+	; ROund 3 : 2 32 bits -> 1 32 bits 
+	mov r8 , rcx 
+	shr rcx , 32 
+	imul r8 , r8 , 10000
+	add rcx , r8
+
+	shl rcx , 32 ; mov rcx << 32  
+
+	; for rax 
+
+	; Round 1 8 BYtes -> 4 * 16bit pairs 
+	imul rax , rax , 0x0A01 ; odd bytes 
+	shr rax , 8 
+	and rax , qword[mask_low_bytes ]
+
+	; Round 2  4 * 16 bits -> 2 * 32 bits quads 
+	imul rax , rax , 0x00640001
+	shr rax  , 16
+	and rax , qword[mask_low_words]
+
+	; ROund 3 : 2 32 bits -> 1 32 bits 
+	mov r10 , rax 
+	shr rax , 32 
+	imul r10 , r10 , 10000
+	add rax ,r10
+
+	movzx rax , eax
+	or rcx , rax  ; rcx | rax 
+	mov qword[rsi] , rcx ; store the result 
 
 
 resync_scan : 
