@@ -46,7 +46,8 @@ SECTION .data
 
 	balign 8 
 	my_point_dot_ dq 0x2E2E2E2E2E2E2E2E   
-	
+	my_point_seperator_ dq 0x7C7C7C7C7C7C7C7C   
+	my_mask1_seperator dq 	       0xFF00000000000000
 ; Uninintiliazed data area 
 SECTION .bss
 
@@ -56,7 +57,9 @@ extern my_firm_name
 ;Macros 
 %macro extract_32bit_value 
 
-%endmacro 
+%endmacro
+
+
 ; Function to parse single line max is 256 bytes 
 ; int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr , size_t sz )
 ; payload_addr -> rdi , parserd _addr -> rsi , sz -> rdx 
@@ -959,12 +962,48 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	; r9 ; || ........... || 44 ||
 
 	; Finding 35
-	mov rbx , rax 
-	and rbx , 0xFF ; to extract the 35 position
-	mov cl , byte[rdi + rbx] ; offset moving the byte to position 
+	mov ebx , eax 
+	and ebx  , 0xFF ; to extract the 35 position
+	mov cl , byte[rdi + rbx] ; offset moving the byte to position
+	sub cl , 0x30 ; get base number from 0 to Z 
+	; note maybe add here for invalid value so dediacte say number 100 for undefined i.e cmov cl , 100
+	mov byte[rsi + 44] , cl 
 
+	; finding 54 
+	mov ebx , eax 	
+	shl ebx , 8 ; shift to the correct position
+	and ebx , 0xFF 
+	mov cl , byte [rdi + rbx ] ; moving the byte to the position 
+	sub cl , 0x30 ; get base number 
+	; NOTE MAYBE checks for invalid value and dedicate 100 to undefined 
+	mov byte[rsi + 45 ] , cl 
 
-	
+	; finding 40
+	mov ebx , eax 
+	shl ebx , 16 ; move the 3rd byte to position 
+	and ebx , 0xFF
+	mov cl , byte[rdi + rbx ] ; move the byte 
+	sub cl , 0x30 
+	; NOTE MAYBE CHECKS 
+	mov byte [rsi + 46] , cl
+
+	; finding 49 
+	mov r8 , qword [my_firm_name] ; move the firm named bytes here 
+	mov ebx , eax 
+	shl ebx , 24
+	and ebx , 0xFF
+	mov r10 , qword[my_point_seperator_] ; move the mask byte | to check end 
+	mov rcx , qword[rdi + rbx ]
+	and r10 , rcx ; mask out 0x7C 
+	shl r10 , 1 ; bring top bits to 7 bit positon 
+	mov r11 , qword[my_mask1_seperator] ; move mask  
+	tzcnt r10 , r10 ; count trailing bits 
+	sar r10 , r10 ; get the correct mask positon 
+	and rcx , r10 ; mask to get bits position
+	cmp r8 , rcx 
+	sete r8b 
+	mov qword[rsi + ] , rcx ; write value back to place 
+		
 
 	
 

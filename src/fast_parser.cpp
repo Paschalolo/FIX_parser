@@ -13,7 +13,7 @@ extern "C" int parse_impl_singleline(void* __restrict__ payload_addr , void* __r
 extern "C" int parse_impl_multiline(void* __restrict__  payload_addr , void* __restrict__  parsed_addr , size_t sz );
 
 /* My firm name */
-extern "C" const char my_firm_name[5] = "PBOI";
+extern "C" const char my_firm_name[8] = "PBOI";
 
 enum class Parser_target{
 	SINGLELINE , 
@@ -21,15 +21,15 @@ enum class Parser_target{
 	ALL
 };
 struct alignas(64) parsed_data{
-	std::uint64_t m_price ;
-	std::uint64_t m_sendercomp_id ;
+	std::uint64_t m_price ; /* 44*/ 
+	std::uint64_t m_sendercomp_id ; /* chnage to 8 byte sand an fufill number 0 - 255 */
 	std::uint64_t m_targetcomp_id ;
-	std::uint64_t m_symbol ;
-	std::uint32_t m_msg_sequence ;
+	std::uint64_t m_symbol ; /* 55 */
+	std::uint64_t m_msg_sequence ;
 	std::uint32_t m_order_qty ;
-	std::uint8_t m_side;
-	std::uint8_t m_order_type;
-	std::uint8_t m_msg_type ;
+	std::uint8_t m_msg_type ; /* 35 msg  type*/
+	std::uint8_t m_side; /* 54 side */
+	std::uint8_t m_order_type; /* 40 order type */ 
 	std::uint8_t m_parse_status ;
 };
 
@@ -96,7 +96,7 @@ FIX_Payload_Parser<T>::FIX_Payload_Parser(void* payload_addr , unsigned char* t_
 	m_parsed_sz_ = possible_struct_count ; 
 	m_payload_addr_ = reinterpret_cast<std::uint8_t*>(ptr) + 64ULL ;
 	m_my_target_id = t_id;
-	volatile int a ;
+	[[maybe_unused]] volatile int a {0};
 	// This is to zero out the cache ready for hot loop 
 	for(size_t i{0} ; i < possible_struct_count ; i += (2ULL * 1024ULL * 1024ULL)){
 		a = *reinterpret_cast<volatile int*>((reinterpret_cast<std::uint8_t*>(m_payload_addr_) + i));		
