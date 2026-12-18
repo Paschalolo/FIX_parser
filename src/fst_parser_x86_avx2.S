@@ -26,28 +26,31 @@ SECTION .data
 	; This are the mask to extract numbers 
 
 	; mask of '|' 
-	my_mask_seperator db 0x7C 
+	my_mask_seperator:  db 0x7C 
 
 	; mask of '=' 
-	my_mask_equal_ db 0x3D 
+	my_mask_equal_ : db 0x3D 
 	
 	;                   35            54            40
-	my_mask_singles_ db 0x33 , 0x35 , 0x35 , 0x34 , 0x34 , 0x30
+	my_mask_singles_ : db 0x33 , 0x35 , 0x35 , 0x34 , 0x34 , 0x30
 
 	;                  34          	 38 
-	my_mask_fatnum_ db 0x33 , 0x34 , 0x33 ,  0x38 
+	my_mask_fatnum_:  db 0x33 , 0x34 , 0x33 ,  0x38 
 
 	;                  49          	 56            55 
-	my_mask_string_ db 0x34 , 0x39 , 0x35 , 0x36 , 0x35 , 0x35 
+	my_mask_string_ : db 0x34 , 0x39 , 0x35 , 0x36 , 0x35 , 0x35 
 
 
 	;                 44        
-	my_mask_price_ db 0x34 , 0x34
+	my_mask_price_: db 0x34 , 0x34
 
 	balign 8 
-	my_point_dot_ dq 0x2E2E2E2E2E2E2E2E   
-	my_point_seperator_ dq 0x7C7C7C7C7C7C7C7C   
-	my_mask1_seperator dq  0xFF00000000000000
+	my_point_dot_ : dq 0x2E2E2E2E2E2E2E2E   
+	my_point_seperator_ : dq 0x7C7C7C7C7C7C7C7C   
+	my_mask1_seperator :  dq  0xFF00000000000000
+	ascii_zero_8:   dq 0x3030303030303030
+	mask_low_bytes: dq 0x00FF00FF00FF00FF
+	mask_low_words: dq 0x0000FFFF0000FFFF
 ; Uninintiliazed data area 
 SECTION .bss
 
@@ -58,10 +61,16 @@ extern MAGIC_HASH_SYMBOL
 extern MAGIC_SHIFT
 
 ;Macros 
-%macro extract_32bit_value 
 
-%endmacro
-
+%macro HASH_FUNCTION 2 
+	; Hashing function 
+	; uint32_t idx = ((key ^ (key >> shift)) * HASH_MAGIC) >> 58;
+	mov %2 , %1 
+	shl %1 , MAGIC_SHIFT
+	xor %1 , %2 
+	imul %1 , qword[MAGIC_HASH_SYMBOL] ; write magic hash to dq 
+	shr %1 , SHIFT_BIT_MAGIC ; write to shift bit magic  
+%endmacro 
 
 ; Function to parse single line max is 256 bytes 
 ; int parse_impl_singleline(void* __restrict__ payload_addr , void* __restrict__ parsed_addr , size_t sz )
@@ -964,13 +973,16 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	; rax || 34 || 38 || 55 || 56 || 49 || 40 || 54 || 35 || 
 	; r9 ; || ........... || 44 ||
 
+	; note masking bug in parser waiting to compare 0x7c
+
+
 	; Finding 35
 	mov ebx , eax 
 	and ebx  , 0xFF ; to extract the 35 position
 	mov cl , byte[rdi + rbx] ; offset moving the byte to position
 	sub cl , 0x30 ; get base number from 0 to Z 
 	; note maybe add here for invalid value so dediacte say number 100 for undefined i.e cmov cl , 100
-	mov byte[rsi + 44] , cl 
+	mov byte[rsi + 38] , cl 
 
 	; finding 54 
 	mov ebx , eax 	
@@ -979,7 +991,7 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	mov cl , byte [rdi + rbx ] ; moving the byte to the position 
 	sub cl , 0x30 ; get base number 
 	; NOTE MAYBE checks for invalid value and dedicate 100 to undefined 
-	mov byte[rsi + 45 ] , cl 
+	mov byte[rsi + 39 ] , cl 
 
 	; finding 40
 	mov ebx , eax 
@@ -988,9 +1000,10 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	mov cl , byte[rdi + rbx ] ; move the byte 
 	sub cl , 0x30 
 	; NOTE MAYBE CHECKS 
-	mov byte [rsi + 46] , cl
+	mov byte [rsi + 40] , cl
 
 	; finding 49 
+	; i recommendde using hashing its fasters and aviods other problems 
 	mov ebx , eax 
 	shl ebx , 24
 	and ebx , 0xFF
@@ -999,12 +1012,13 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	and r10 , rcx ; mask out 0x7C 
 	shr r10 , 1 ; bring top bits to 7 bit positon 
 	mov r11 , qword[my_mask1_seperator] ; move mask  
-	tzcnt r10 , r10 ; count trailing bits 
+	lzcnt r10 , r10 ; count trailing bits 
 	sar r11 , r10 ; get the correct mask positon 
 	and rcx , r11 ; mask to get bits position
 	mov qword[rsi + 8 ] , rcx ; write value back to place 
 	
 	; finding 56
+	; i recommendde using hashing its fasters and aviods other problems 
 	mov rbx , rax 
 	shl rbx , 32 
 	and ebx , 0xFF
@@ -1013,7 +1027,7 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	and r10 , rcx 
 	shr r10 , 1
 	mov r11 , qword[my_mask1_seperator] ; move mask  
-	tzcnt r10 , r10 ; count trailing bits 
+	lzcnt r10 , r10 ; count trailing bits 
 	sar r11 , r10 ; get the correct mask positon 
 	and rcx , r11 ; mask to get bits position
 	mov qword[rsi + 16 ] , rcx ; write value back to place
@@ -1027,18 +1041,65 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	and r10 , rcx 
 	shr r10 , 1 
 	mov r11 , qword[my_mask1_seperator] ; move mask  
-	tzcnt r10 , r10 ; count trailing bits 
-	sar r11 , r10 ; get the correct mask positon 
+	lzcnt r10 , r10 ; count trailing bits 
+	sar r11 , r10 ; get the correct mask positon // check chnage  
 	and rcx , r11 ; mask to get bits position
+	
+	HASH_FUNCTION rcx , r12 ; computes hash return result in rcx 
+	mov word[rsi + 36 ] , cx ; move 16 bit to memory 	
 
-	; Hashing function 
-	; uint32_t idx = ((key ^ (key >> shift)) * HASH_MAGIC) >> 58;
-	mov r12 , rcx 
-	shl r12 , SHIFT
-MAGIC_HASH_SYMBOL	
+	; finding 38
+	xor r12d, r12d 
+	mov rbx , rax 
+	shl rbx , 48
+	and ebx , 0xFF
+	mov r10, qword[my_point_seperator_] ; move the mask byte | to check end
+	mov rcx , qword[rdi + rbx]; first 8 bytes  
+	mov r8b , byte[rdi + rbx  + 8]; last 9 byte 
+	and r10 , rcx
+	shl r10 , 2 ; check hereb  for comparasion BUG !!! shift 0x7c >> 2  
+	tzcnt r10 , r10 ; count trailing bits
+	add r10b ,8
+	; subtrasct to get actual base value
+	xor r11d , r11d 
+	cmp r10 , 72 
+	cmove r10d , r11d
+	cmove r12b , 0xFF
+	shrx rcx ,rcx , r10
 
+	cmp r8b , byte [my_mask_seperator]
+	cmove r8b , 0
+	and r8b , r12b ; r8b contains last 9 byte coudl be zero or a number rcx contains first 8 bytes 
+	
+	; folding to a 4 byte 
+	sub rcx , qword [ ascii_zero_8 ]
 
+	; Round 1 8 BYtes -> 4 * 16bit pairs 
+	imul rcx , rcx , 0x0A01 ; odd bytes 
+	shr rcx , 8 
+	and rcx , qword[mask_low_bytes ]
 
+	; Round 2  4 * 16 bits -> 2 * 32 bits quads 
+	imul rcx . rcx , 0x00640001
+	shr rcx  , 16
+	and rcx , qword[mask_low_words] 
+	
+	; ROund 3 : 2 32 bits -> 1 32 bits 
+	mov r10 , rcx 
+	shr rcx , 32 
+	imul r10 , r10 , 10000
+	add rcx , r10 
+
+	; FOld the 9th byte
+	movzx r8d , r8b 
+	imul rcx , rcx , 10 
+	add ecx ,  r8d
+	mov dword[rsi + 32] , rcx
+
+	; finding 34 
+	
+
+	; finding 44 
 	
 
 		
