@@ -2,3 +2,8 @@ remember to align hot code to its own hot page to avoid any issues and itlb miss
 will reqirte in intrinsics 
 and normal scalalr code 
 and arm64 vecotr instructions
+
+issues with code 
+
+; several bugs on teh and and masking for extracting values 
+; offset stores errors will lead to data corruption fix it 

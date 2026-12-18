@@ -24,7 +24,7 @@ struct alignas(64) parsed_data{
 	std::uint64_t m_price ; /* 44*/ 
 	std::uint64_t m_sendercomp_id ; /* chnage to 8 byte sand an fufill number 0 - 255 */
 	std::uint64_t m_targetcomp_id ;
-	std::uint64_t m_msg_sequence ;
+	std::uint32_t m_msg_sequence ; /* 34 */
 	std::uint32_t m_order_qty ; /* 38*/
 	std::uint16_t m_symbol ; /* 55 */
 	std::uint8_t m_msg_type ; /* 35 msg  type*/

@@ -1096,8 +1096,21 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	add ecx ,  r8d
 	mov dword[rsi + 32] , rcx
 
-	; finding 34 
+	; finding 34 pad onyl for 8 bytes  
+	mov rbx , rax 
+	shl rbx , 58
+	and ebx , 0xFF
+	mov rcx , qword[rdi + rdx ] ; 8 bytes in 
+	mov r8 , qword[my_point_seperator_] ; move mask | 
+	and r8, rcx ; bug here  calculate first offset maybe using shifting  
+	shr r8 , 1
+	tzcnt r10 , r10 ; count trailing bits 
+	add r10 , 8 
+	cmp r10 , 72  
+	cmove r10 , 0
+	shrx  rcx , rcx , r10
 	
+	; 
 
 	; finding 44 
 	
