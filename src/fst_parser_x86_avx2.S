@@ -1110,7 +1110,28 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	cmove r10 , 0
 	shrx  rcx , rcx , r10
 	
-	; 
+
+	; folding to a 4 byte 
+	sub rcx , qword [ ascii_zero_8 ]
+
+	; Round 1 8 BYtes -> 4 * 16bit pairs 
+	imul rcx , rcx , 0x0A01 ; odd bytes 
+	shr rcx , 8 
+	and rcx , qword[mask_low_bytes ]
+
+	; Round 2  4 * 16 bits -> 2 * 32 bits quads 
+	imul rcx . rcx , 0x00640001
+	shr rcx  , 16
+	and rcx , qword[mask_low_words]
+
+	; ROund 3 : 2 32 bits -> 1 32 bits 
+	mov r10 , rcx 
+	shr rcx , 32 
+	imul r10 , r10 , 10000
+	add rcx , r10 
+	
+	mov dword[rsi + 24] , ecx
+
 
 	; finding 44 
 	
