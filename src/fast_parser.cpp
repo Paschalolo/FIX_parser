@@ -21,6 +21,7 @@ enum class Parser_target{
 	ALL
 };
 struct alignas(64) parsed_data{
+	std::uint64_t m_junk_data_ ; /* this is used to store junk data it is neccesary for high our of order exeution and aviod store load dependencies and loop carried dependecies */
 	std::uint64_t m_price ; /* 44*/ 
 	std::uint64_t m_sendercomp_id ; /* chnage to 8 byte sand an fufill number 0 - 255 */
 	std::uint64_t m_targetcomp_id ;
@@ -31,6 +32,7 @@ struct alignas(64) parsed_data{
 	std::uint8_t m_side; /* 54 side */
 	std::uint8_t m_order_type; /* 40 order type */ 
 	std::uint8_t m_parse_status ;
+
 };
 
 

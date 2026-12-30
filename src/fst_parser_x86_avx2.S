@@ -79,12 +79,14 @@ extern MAGIC_SHIFT
 parse_single_line : 
 	mov rbp , rsp 
 	sub rsp , 16 
-	shr edx , 6
-	cmp edx , 4 
-	cmovg rdx , 0
-	lea rax , [rel line_jump_table ]
-	jmp qword [rax * rdx]
+	 ; shr edx , 6
+	;cmp edx , 4 
+	; cmovg rdx , 0
+	; lea rax , [rel line_jump_table ]
+	; jmp qword [rax * rdx]
 
+	; svaing grace vpmaskmovd or vpmaskmovq for conditional moves 
+	; HAVE  A SCRATCH BYTE LOCATIO WHERE ALL ZERO MASKS ARE WRITTEN TO HAVE 8 BYTES A LEAST FOR JUNK DATA 
 ; NOTE  TWO PHASE OF THE PASER 
 ; * parsing and placing offset in registers
 ; * extraction of valkues and copying to memory 
@@ -96,17 +98,6 @@ parse_single_line :
 ; To exploit the execution ports use of the functional units will be overlapped to squeeze the most perfomrance out of it
 
 
-align 16 
-four_line: 
-
-align 16 
-three_line
-
-align 16 
-two_line :
-
-align 16 
-one_line:
 	xor rax , rax ; clear the registers needed 
 	xor r9 , r9 
 	vmovdqa ymm0 , [rdi] ; pull first 32 bytes of cacheline  
@@ -1100,7 +1091,7 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	mov rbx , rax 
 	shl rbx , 58
 	and ebx , 0xFF
-	mov rcx , qword[rdi + rdx ] ; 8 bytes in 
+	mov rcx , qword[rdi + rbx ] ; 8 bytes in 
 	mov r8 , qword[my_point_seperator_] ; move mask | 
 	and r8, rcx ; bug here  calculate first offset maybe using shifting  
 	shr r8 , 1
