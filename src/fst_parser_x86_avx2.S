@@ -97,7 +97,7 @@ parse_single_line :
 ; r9 ; || ........... || 44 ||
 ; To exploit the execution ports use of the functional units will be overlapped to squeeze the most perfomrance out of it
 
-
+begin :
 	xor rax , rax ; clear the registers needed 
 	xor r9 , r9 
 	vmovdqa ymm0 , [rdi] ; pull first 32 bytes of cacheline  
@@ -1198,15 +1198,14 @@ paschalolo@paschalolo-HP-EliteDesk-800-G4-TWR:~/studyWeb/co
 	mov qword[rsi] , rcx ; store the result 
 
 
-resync_scan : 
+	; branaching
+	sub rdx , 64 
+	cmp rdx , 0 
+	ja  begin  
 end : 
 	add rsp , 16
 	mov rsp , rbp
 	vzeroupper 
 	ret 
 
-cold_path_large : 
-	mov rax , -1 
-	vzeroupper 
-	ret 
 section .note.GNU-stack noalloc noexec nowrite progbits
